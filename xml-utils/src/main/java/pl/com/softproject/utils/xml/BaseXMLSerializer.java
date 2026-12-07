@@ -12,8 +12,11 @@ import org.w3c.dom.Node;
 import org.xml.sax.SAXException;
 import org.xml.sax.SAXNotRecognizedException;
 import org.xml.sax.SAXNotSupportedException;
+import pl.com.softproject.utils.xml.stax.StaxFactories;
 
 
+import javax.xml.stream.XMLStreamException;
+import javax.xml.stream.XMLStreamReader;
 import javax.xml.validation.Schema;
 import javax.xml.validation.SchemaFactory;
 import java.io.*;
@@ -77,18 +80,11 @@ public class BaseXMLSerializer<T> {
     }
 
     public T fromFile(File file, boolean validate) {
-        try {
-            Unmarshaller unmarshaller = jc.createUnmarshaller();
-            if(validate)
-                unmarshaller.setSchema(schema);
-            @SuppressWarnings("unchecked") T document = (T) unmarshaller.unmarshal(file);
-
-            return document;
-
-        } catch (JAXBException ex) {
+        try (InputStream stream = new FileInputStream(file)) {
+            return unmarshal(StaxFactories.newInputFactory().createXMLStreamReader(file.toURI().toString(), stream), validate);
+        } catch (IOException | XMLStreamException ex) {
             throw new XMLParseException(ex.getMessage(), ex);
         }
-
     }
 
     public T fromStream(InputStream stream) {
@@ -97,17 +93,10 @@ public class BaseXMLSerializer<T> {
 
     public T fromStream(InputStream stream, boolean validate) {
         try {
-            Unmarshaller unmarshaller = jc.createUnmarshaller();
-            if(validate)
-                unmarshaller.setSchema(schema);
-            @SuppressWarnings("unchecked") T document = (T) unmarshaller.unmarshal(stream);
-
-            return document;
-
-        } catch (JAXBException ex) {
+            return unmarshal(StaxFactories.newInputFactory().createXMLStreamReader(stream), validate);
+        } catch (XMLStreamException ex) {
             throw new XMLParseException(ex.getMessage(), ex);
         }
-
     }
 
     public T fromReader(Reader reader) {
@@ -116,17 +105,10 @@ public class BaseXMLSerializer<T> {
 
     public T fromReader(Reader reader, boolean validate) {
         try {
-            Unmarshaller unmarshaller = jc.createUnmarshaller();
-            if(validate)
-                unmarshaller.setSchema(schema);
-            @SuppressWarnings("unchecked") T document = (T) unmarshaller.unmarshal(reader);
-
-            return document;
-
-        } catch (JAXBException ex) {
+            return unmarshal(StaxFactories.newInputFactory().createXMLStreamReader(reader), validate);
+        } catch (XMLStreamException ex) {
             throw new XMLParseException(ex.getMessage(), ex);
         }
-
     }
 
     public T fromString(String xml) {
@@ -134,14 +116,25 @@ public class BaseXMLSerializer<T> {
     }
 
     public T fromString(String xml, boolean validate) {
+        return fromReader(new StringReader(xml), validate);
+    }
+
+    private T unmarshal(XMLStreamReader reader, boolean validate) throws XMLStreamException {
         try {
             Unmarshaller unmarshaller = jc.createUnmarshaller();
-            if(validate)
+            if (validate) {
                 unmarshaller.setSchema(schema);
-            @SuppressWarnings("unchecked") T wniosek = (T) unmarshaller.unmarshal(new StringReader(xml));
-            return wniosek;
+            }
+            @SuppressWarnings("unchecked") T document = (T) unmarshaller.unmarshal(reader);
+            // JAXB consumes one element. Check the rest of the document for malformed XML.
+            while (reader.hasNext()) {
+                reader.next();
+            }
+            return document;
         } catch (JAXBException ex) {
             throw new XMLParseException(ex.getMessage(), ex);
+        } finally {
+            reader.close();
         }
     }
 

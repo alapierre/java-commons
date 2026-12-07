@@ -9,6 +9,15 @@
 
     <artifactId>io-utils</artifactId>
     <name>IO Utils</name>
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.apache.commons</groupId>
+                <artifactId>commons-lang3</artifactId>
+                <version>3.18.0</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
     <dependencies>
 
         <dependency>
@@ -21,12 +30,6 @@
             <groupId>com.github.noconnor</groupId>
             <artifactId>junitperf</artifactId>
             <version>1.37.0</version>
-            <scope>test</scope>
-        </dependency>
-
-        <dependency>
-            <groupId>com.google.guava</groupId>
-            <artifactId>guava</artifactId>
             <scope>test</scope>
         </dependency>
 

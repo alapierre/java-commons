@@ -4,10 +4,13 @@ import lombok.val;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
+import javax.xml.stream.XMLInputFactory;
 import javax.xml.stream.XMLStreamException;
 import java.io.File;
 import java.io.IOException;
+import java.io.StringReader;
 import java.util.HashSet;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -15,6 +18,21 @@ import java.util.stream.Collectors;
  * Copyrights by original author 2021.12.27
  */
 class ElementFinderTest {
+
+    @Test
+    void inputFactoryDisablesDtdAndExternalEntities() {
+        XMLInputFactory factory = StaxFactories.newInputFactory();
+        Assertions.assertEquals(false, factory.getProperty(XMLInputFactory.SUPPORT_DTD));
+        Assertions.assertEquals(false, factory.getProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES));
+    }
+
+    @Test
+    void ignoresDtdDeclarationsForBothSearchModes() {
+        String xml = "<!DOCTYPE root [<!ENTITY value '42'>]><root>&value;</root>";
+        ElementFinder finder = new ElementFinder();
+        Assertions.assertThrows(XMLStreamException.class, () -> finder.find(xml, "root"));
+        Assertions.assertThrows(XMLStreamException.class, () -> finder.find(new StringReader(xml), Set.of("root")));
+    }
 
     @Test
     void find() throws XMLStreamException, IOException {

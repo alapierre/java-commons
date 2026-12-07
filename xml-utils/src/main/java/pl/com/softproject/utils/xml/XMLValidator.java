@@ -34,6 +34,8 @@ import java.util.Set;
 @Slf4j
 public class XMLValidator {
 
+    private static final String DISALLOW_DOCTYPE_DECL = "http://apache.org/xml/features/disallow-doctype-decl";
+
     /**
      * Sprawdza składnie XML w przekazanym dokumencie
      *
@@ -45,11 +47,8 @@ public class XMLValidator {
      */
     public static boolean checkSyntax(Reader reader, Collection<SAXParseException> errors) throws ParserConfigurationException, IOException {
 
-        DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
-        dbf.setValidating(false);
-        dbf.setNamespaceAware(true);
-
         DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+        factory.setFeature(DISALLOW_DOCTYPE_DECL, true);
 
         // completely disable external entities declarations:
         factory.setFeature("http://xml.org/sax/features/external-general-entities", false);
@@ -231,6 +230,7 @@ public class XMLValidator {
         DocumentBuilder parser = null;
         InputSource source = null;
         try {
+            dbf.setFeature(DISALLOW_DOCTYPE_DECL, true);
             parser = dbf.newDocumentBuilder();
             source = new InputSource(reader);
             Document document = parser.parse(source);

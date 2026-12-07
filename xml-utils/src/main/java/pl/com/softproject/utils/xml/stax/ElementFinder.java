@@ -31,7 +31,7 @@ import org.jetbrains.annotations.NotNull;
 @RequiredArgsConstructor
 public class ElementFinder {
 
-    private final XMLInputFactory factory = XMLInputFactory.newFactory();
+    private final XMLInputFactory factory = StaxFactories.newInputFactory();
     private final LinkedList<String> path = new LinkedList<>();
 
     public Optional<XmlElement> find(@NonNull String xml, @NonNull String pathToFind) throws XMLStreamException {

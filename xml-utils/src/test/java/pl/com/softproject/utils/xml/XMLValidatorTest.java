@@ -1,16 +1,10 @@
 package pl.com.softproject.utils.xml;
 
 import org.junit.jupiter.api.Test;
-import org.xml.sax.SAXException;
 import org.xml.sax.SAXParseException;
 
 import javax.xml.XMLConstants;
-import javax.xml.stream.XMLInputFactory;
-import javax.xml.stream.XMLStreamException;
-import javax.xml.stream.XMLStreamReader;
 import javax.xml.transform.stream.StreamSource;
-import javax.xml.validation.Schema;
-import javax.xml.validation.SchemaFactory;
 import java.io.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -23,6 +17,25 @@ import static org.junit.jupiter.api.Assertions.*;
  * Copyrights by original author 2023.09.01
  */
 class XMLValidatorTest {
+
+    @Test
+    void domParsersRejectDoctype() throws Exception {
+        String xml = "<!DOCTYPE root><root xmlns='urn:test'/>";
+        List<SAXParseException> errors = new ArrayList<>();
+
+        assertFalse(XMLValidator.checkSyntax(new StringReader(xml), errors));
+        assertFalse(errors.isEmpty());
+        RuntimeException failure = assertThrows(RuntimeException.class,
+                () -> XMLValidator.getNemespaceFromXMLDocument(new StringReader(xml)));
+        assertInstanceOf(SAXParseException.class, failure.getCause());
+    }
+
+    @Test
+    void domParsersAcceptNamespacedDocument() throws Exception {
+        String xml = "<root xmlns='urn:test'/>";
+        assertTrue(XMLValidator.checkSyntax(new StringReader(xml), new ArrayList<>()));
+        assertEquals("urn:test", XMLValidator.getNemespaceFromXMLDocument(new StringReader(xml)));
+    }
 
     @Test
     void validate() throws Exception {
