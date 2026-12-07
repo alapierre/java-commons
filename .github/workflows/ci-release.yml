@@ -17,6 +17,8 @@ jobs:
     environment: osrh
     permissions:
       contents: write
+    outputs:
+      tag: ${{ steps.prepare.outputs.tag }}
     steps:
       - name: Checkout (full history + tags)
         uses: actions/checkout@v5
@@ -39,18 +41,43 @@ jobs:
           gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY_B64 }}
           gpg-passphrase: MAVEN_GPG_PASSPHRASE
       - name: Release prepare
+        id: prepare
         run: |
           set -euo pipefail
           mvn -B -DskipTests -Darguments="-DskipTests" release:prepare
+          tag=$(sed -n 's/^scm\.tag=//p' release.properties)
+          git show-ref --verify --quiet "refs/tags/$tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
       - name: Release perform
         run: |
           set -euo pipefail
-          mvn -B -DskipTests -Darguments="-DskipTests" release:perform
+          mvn -B -DskipTests -Darguments="-DskipTests -DwaitUntil=published" release:perform
         env:
           MAVEN_USERNAME: ${{ secrets.OSSRH_USERNAME }}
           MAVEN_PASSWORD: ${{ secrets.OSSRH_TOKEN }}
           MAVEN_GPG_PASSPHRASE: ${{ secrets.GPG_SIGNING_KEY_PASSWORD }}
-      - name: Push release commits and tags
+      - name: Push release commits and tag
+        env:
+          RELEASE_TAG: ${{ steps.prepare.outputs.tag }}
         run: |
           set -euo pipefail
-          git push --follow-tags origin HEAD:${GITHUB_REF_NAME}
+          git push --atomic origin "HEAD:refs/heads/$GITHUB_REF_NAME" "refs/tags/$RELEASE_TAG"
+
+  github-release:
+    name: Create GitHub Release
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Publish release notes for the Maven tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.release.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if [[ "$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft' 2>/dev/null)" == false ]]; then
+            echo "Release $RELEASE_TAG is already published."
+            exit 0
+          fi
+          gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --title "$RELEASE_TAG"
